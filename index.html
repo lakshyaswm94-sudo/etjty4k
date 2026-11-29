@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Free Piggy Bank - Account, Cards, PINs &amp; Biometric Privacy</title>
+  <style>
+    :root {
+      --indigo: #4B1D95;
+      --plum: #2D0F5E;
+      --midnight: #1A083B;
+      --mint: #00B87C;
+      --mint-soft: #D1FAE5;
+      --mint-dark: #065F46;
+      --coral: #E11D48;
+      --coral-soft: #FFE4E6;
+      --bg: #F5F3FF;
+      --surface: #FFFFFF;
+      --surface-2: #EDE9FE;
+      --text: #1E1B2E;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; justify-content: center; }
+    .app-shell { width: 100%; max-width: 520px; min-height: 100vh; background: var(--bg); display: flex; flex-direction: column; position: relative; padding-bottom: 82px; }
+    .lock-bg { min-height: 100vh; width: 100%; background: linear-gradient(165deg, var(--midnight), var(--plum), var(--indigo)); padding: 24px 18px 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .lock-badge { width: 74px; height: 74px; border-radius: 50%; background: rgba(0, 184, 124, 0.16); display: flex; align-items: center; justify-content: center; font-size: 32px; margin-bottom: 14px; }
+    .lock-title { color: #fff; font-size: 26px; font-weight: 800; margin: 4px 0 6px; text-align: center; }
+    .lock-sub { color: rgba(255,255,255,0.78); font-size: 14px; text-align: center; margin: 0 0 20px; max-width: 340px; line-height: 1.4; }
+    .card-box { width: 100%; background: var(--surface); border-radius: 24px; padding: 20px; box-shadow: 0 12px 32px rgba(15, 5, 35, 0.28); }
+    .topbar { position: sticky; top: 0; z-index: 10; background: rgba(245, 243, 255, 0.94); backdrop-filter: blur(8px); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(75, 29, 149, 0.08); }
+    .topbar-title { font-size: 19px; font-weight: 800; color: var(--plum); display: flex; align-items: center; gap: 8px; }
+    .icon-btn { border: none; background: var(--surface); color: var(--indigo); width: 42px; height: 42px; border-radius: 12px; font-size: 18px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .content { padding: 14px 16px; display: flex; flex-direction: column; gap: 16px; }
+    .hero-wallet { background: linear-gradient(135deg, var(--midnight), var(--indigo), #371473); color: #fff; border-radius: 24px; padding: 20px; box-shadow: 0 10px 24px rgba(45, 15, 94, 0.28); }
+    .hero-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .handle { font-family: ui-monospace, monospace; color: var(--mint); font-size: 13px; margin-top: 2px; }
+    .balance-val { font-family: ui-monospace, monospace; font-size: 31px; font-weight: 800; margin: 14px 0; letter-spacing: 0.5px; }
+    .pill-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-pill { background: rgba(255,255,255,0.14); border: none; color: #fff; padding: 10px 6px; border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-pill { background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.22); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .panel { background: var(--surface); border-radius: var(--radius); padding: 16px; box-shadow: 0 2px 12px rgba(30, 27, 46, 0.05); }
+    .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+    .quick-tile { border: none; background: transparent; padding: 8px 4px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; color: var(--text); font-size: 12px; font-weight: 600; }
+    .quick-ico { width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 20px; background: var(--surface-2); }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    input, select { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--border); font-size: 15px; outline: none; background: #fff; color: var(--text); }
+    input:focus, select:focus { border-color: var(--indigo); }
+    .field { margin-bottom: 12px; }
+    .pass-wrap { position: relative; }
+    .pass-wrap input { padding-right: 46px; }
+    .pass-eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: none; background: transparent; font-size: 18px; cursor: pointer; padding: 6px; }
+    .btn { width: 100%; border: none; border-radius: 14px; padding: 13px 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: var(--indigo); color: #fff; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+    .btn-bio { background: var(--surface-2); border: 1.5px solid rgba(75, 29, 149, 0.25); color: var(--indigo); }
+    .btn-danger { background: var(--coral-soft); color: var(--coral); }
+    .btn-sm { width: auto; padding: 8px 12px; font-size: 13px; border-radius: 10px; }
+    .divider { display: flex; align-items: center; gap: 10px; margin: 12px 0; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .chip { border: 1.5px solid var(--border); background: #fff; color: var(--text); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .chip.active { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+    .pay-card { border-radius: 20px; padding: 18px; color: #fff; box-shadow: 0 8px 20px rgba(0,0,0,0.16); display: flex; flex-direction: column; gap: 12px; }
+    .emv-chip { width: 36px; height: 26px; border-radius: 6px; background: rgba(252, 211, 77, 0.92); border: 1px solid rgba(255,255,255,0.45); }
+    .mono { font-family: ui-monospace, monospace; }
+    .pin-box { background: #F1F5F9; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; }
+    .tx-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .tx-row:last-child { border-bottom: none; }
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px 10px; z-index: 20; }
+    .nav-btn { border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; padding: 6px; cursor: pointer; }
+    .nav-btn.active { color: var(--indigo); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 5, 35, 0.62); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal { width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; background: #fff; border-radius: 22px; padding: 20px; }
+    .err { background: var(--coral-soft); color: var(--coral); padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+    .bio-box { background: var(--surface-2); border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .switch-row:last-child { border-bottom: none; }
+    .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #1E1B2E; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 99; box-shadow: 0 6px 18px rgba(0,0,0,0.22); }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+
+  <script>
+    const STORAGE_KEY = "Free Piggy Bank_local_vault_v1";
+
+    // UTF-8 safe SHA-256 (works offline on HTTPS, localhost, or file://)
+    function sha256Hex(str) {
+      const bytes = new TextEncoder().encode(str);
+      const K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const words = [];
+      for (let i = 0; i < bytes.length; i++) words[i >> 2] = (words[i >> 2] || 0) | (bytes[i] << (24 - (i % 4) * 8));
+      words[bytes.length >> 2] = (words[bytes.length >> 2] || 0) | (0x80 << (24 - (bytes.length % 4) * 8));
+      while ((words.length % 16) !== 14) words.push(0);
+      const bitLen = bytes.length * 8;
+      words.push(Math.floor(bitLen / 0x100000000) >>> 0, bitLen >>> 0);
+      const rr = (v, n) => (v >>> n) | (v << (32 - n));
+      const w = new Array(64);
+      for (let j = 0; j < words.length; j += 16) {
+        for (let i = 0; i < 16; i++) w[i] = words[j + i] | 0;
+        for (let i = 16; i < 64; i++) {
+          const s0 = rr(w[i - 15], 7) ^ rr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+          const s1 = rr(w[i - 2], 17) ^ rr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25);
+          const ch = (e & f) ^ (~e & g);
+          const temp1 = (h + S1 + ch + K[i] + w[i]) | 0;
+          const S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const temp2 = (S0 + maj) | 0;
+          h = g; g = f; f = e; e = (d + temp1) | 0;
+          d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+        }
+        H = [(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
+      }
+      return H.map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
+    }
+
+    function randomSalt() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+    function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+    function bufToB64(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+    function b64ToBuf(b64) { return Uint8Array.from(atob(b64), c => c.charCodeAt(0)); }
+
+    function loadDB() {
+      try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch (_) {}
+      return { accounts: [], cards: [], pins: [], txs: [] };
+    }
+    function saveDB(nextDb) { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextDb)); }
+
+    let db = loadDB();
+    let state = {
+      unlocked: false,
+      activeAccountId: null,
+      creatingNew: false,
+      tab: "account",
+      balanceMasked: true,
+      revealedCards: new Set(),
+      revealedPins: new Set(),
+      lockError: "",
+      failedAttempts: 0,
+      setupError: "",
+      showHint: false,
+      selectedCurrency: "₹",
+      pinCategoryFilter: "ALL",
+      biometricStatus: "checking", // "available" | "insecure" | "unavailable"
+      setupBiometricCredId: null
+    };
+
+    const CARD_THEMES = {
+      VIOLET: "linear-gradient(135deg, #3B1385, #6D28D9, #4C1D95)",
+      OBSIDIAN: "linear-gradient(135deg, #111827, #1F2937, #312E81)",
+      EMERALD: "linear-gradient(135deg, #064E3B, #047857, #0F766E)",
+      SAPPHIRE: "linear-gradient(135deg, #0F172A, #1D4ED8, #1E3A8A)",
+      CORAL: "linear-gradient(135deg, #7F1D1D, #BE123C, #9F1239)"
+    };
+
+    // Detect Fingerprint / Face Unlock via WebAuthn Platform Authenticator
+    async function detectBiometrics() {
+      if (!window.isSecureContext) {
+        state.biometricStatus = "insecure";
+      } else if (window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+        try {
+          const ok = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+          state.biometricStatus = ok ? "available" : "unavailable";
+        } catch (_) {
+          state.biometricStatus = "unavailable";
+        }
+      } else {
+        state.biometricStatus = "unavailable";
+      }
+      render();
+    }
+
+    async function enrollBiometricCredential(username, displayName) {
+      if (state.biometricStatus !== "available") throw new Error("Biometric unlock requires HTTPS or localhost on a biometric-capable device.");
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const userId = new TextEncoder().encode((username || "Free Piggy Bank") + "_" + Date.now()).slice(0, 64);
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: "Free Piggy Bank" },
+          user: { id: userId, name: username || "Free Piggy Bank-user", displayName: displayName || username || "Free Piggy Bank User" },
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+          timeout: 60000
+        }
+      });
+      if (!cred || !cred.rawId) throw new Error("Biometric verification cancelled.");
+      return bufToB64(cred.rawId);
+    }
+
+    async function verifyBiometricCredential(credIdB64) {
+      if (state.biometricStatus !== "available" || !credIdB64) throw new Error("Biometric unlock unavailable.");
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          allowCredentials: [{ id: b64ToBuf(credIdB64), type: "public-key", transports: ["internal"] }],
+          userVerification: "required",
+          timeout: 60000
+        }
+      });
+      if (!assertion) throw new Error("Biometric verification failed.");
+      return true;
+    }
+
+    function getActiveAccount() { return db.accounts.find(a => a.id === state.activeAccountId) || null; }
+    function fmtMoney(paise, cur) { return `${cur}${(Number(paise || 0) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
+    function showToast(msg) { const r = document.getElementById("toast-root"); r.innerHTML = `<div class="toast">${esc(msg)}</div>`; setTimeout(() => { r.innerHTML = ""; }, 2200); }
+    function copyText(text, label) { if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => showToast(label)).catch(() => showToast(label)); else showToast(label); }
+    function toggleEye(id) { const el = document.getElementById(id); if (el) el.type = el.type === "password" ? "text" : "password"; }
+
+    function lockApp(onlyIfAutoLock = false) {
+      const acc = getActiveAccount();
+      if (onlyIfAutoLock && acc && !acc.autoLock) return;
+      state.unlocked = false;
+      state.revealedCards.clear();
+      state.revealedPins.clear();
+      state.balanceMasked = true;
+      state.lockError = "";
+      closeModal();
+      render();
+    }
+
+    document.addEventListener("visibilitychange", () => { if (document.hidden && state.unlocked) lockApp(true); });
+
+    function render() {
+      const app = document.getElementById("app");
+      if (db.accounts.length === 0 || state.creatingNew) { app.innerHTML = renderSetupScreen(); return; }
+      const acc = getActiveAccount();
+      if (!state.unlocked || !acc) { app.innerHTML = renderLockScreen(); return; }
+      app.innerHTML = renderMainShell(acc);
+    }
+
+    function renderSetupScreen() {
+      const canCancel = db.accounts.length > 0;
+      return `
+        <div class="lock-bg">
+          <div style="width:100%;max-width:460px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <div>
+                <div style="color:#00B87C;font-size:12px;font-weight:700;">LOCAL PRIVATE VAULT</div>
+                <div style="color:#fff;font-size:23px;font-weight:800;">Welcome to Free Piggy Bank</div>
+                <div style="color:rgba(255,255,255,0.78);font-size:13px;">Set username &amp; password (No Email / DOB needed)</div>
+              </div>
+              ${canCancel ? `<button class="btn-pill" onclick="cancelSetup()">Back</button>` : ""}
+            </div>
+            <div class="card-box">
+              ${state.setupError ? `<div class="err">${esc(state.setupError)}</div>` : ""}
+              <div class="field"><label>Set Username (min 3 chars)</label><input id="su-user" placeholder="e.g. rahul" autocomplete="off" /></div>
+              <div class="field"><label>Account Holder Name (Optional)</label><input id="su-name" placeholder="e.g. Rahul Verma" /></div>
+              <div class="field">
+                <label>Currency</label>
+                <div class="chip-row">${["₹","$","€","£"].map(c => `<button type="button" class="chip ${state.selectedCurrency===c?"active":""}" onclick="setCurrency('${c}')">${c}</button>`).join("")}</div>
+              </div>
+              <div class="field"><label>Starting Balance to Track (${esc(state.selectedCurrency)}, Optional)</label><input id="su-bal" type="number" min="0" step="0.01" value="0" /></div>
+              <div class="field">
+                <label>Set Password (min 4 chars)</label>
+                <div class="pass-wrap"><input id="su-pass" type="password" placeholder="Enter password" /><button type="button" class="pass-eye" onclick="toggleEye('su-pass')">👁</button></div>
+              </div>
+              <div class="field"><label>Confirm Password</label><input id="su-pass2" type="password" placeholder="Re-enter password" /></div>
+              <div class="field"><label>Password Hint (Optional)</label><input id="su-hint" placeholder="Optional reminder" /></div>
+              ${state.biometricStatus === "available" ? `
+                <div class="bio-box">
+                  <div>
+                    <div style="font-weight:700;font-size:14px;">👆 Fingerprint / Face Unlock</div>
+                    <div style="font-size:12px;color:var(--muted);">Use biometrics as an alternative to password</div>
+                  </div>
+                  <input type="checkbox" style="width:22px;height:22px;" ${state.setupBiometricCredId ? "checked" : ""} onchange="toggleSetupBiometric(this.checked)" />
+                </div>` : ""}
+              <button class="btn btn-primary" onclick="submitSetup()">Create Account &amp; Open Free Piggy Bank</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderLockScreen() {
+      const defUser = db.accounts[0]?.username || "";
+      const typedUser = (window._lockUserInput ?? defUser);
+      const matched = db.accounts.find(a => a.username.toLowerCase() === typedUser.trim().toLowerCase());
+      const canBio = matched && matched.biometricEnabled && matched.biometricCredentialId && state.biometricStatus === "available";
+      return `
+        <div class="lock-bg">
+          <div style="width:100%;max-width:430px;display:flex;flex-direction:column;align-items:center;">
+            <div class="lock-badge">🔒</div>
+            <div style="color:#00B87C;font-size:12px;font-weight:700;letter-spacing:0.6px;">Free Piggy Bank LOCKED</div>
+            <div class="lock-title">Please enter password</div>
+            <div class="lock-sub">Enter your username and password, or use fingerprint / face unlock to open your vault.</div>
+            <div class="card-box">
+              ${db.accounts.length > 1 ? `
+                <div class="chip-row">${db.accounts.map(a => `<button class="chip ${typedUser.toLowerCase()===a.username.toLowerCase()?"active":""}" onclick="pickLockUser('${esc(a.username)}')">${esc(a.username)}</button>`).join("")}</div>` : ""}
+              ${state.lockError ? `<div class="err">${esc(state.lockError)}${state.failedAttempts > 1 ? ` (${state.failedAttempts} failed attempts)` : ""}</div>` : ""}
+              <div class="field"><label>Username</label><input id="lk-user" value="${esc(typedUser)}" oninput="window._lockUserInput=this.value" autocomplete="off" /></div>
+              <div class="field">
+                <label>Please enter password</label>
+                <div class="pass-wrap"><input id="lk-pass" type="password" placeholder="Enter Free Piggy Bank password" onkeydown="if(event.key==='Enter')submitUnlock()" /><button type="button" class="pass-eye" onclick="toggleEye('lk-pass')">👁</button></div>
+              </div>
+              ${matched?.hint ? `
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;">
+                  <button type="button" style="border:none;background:none;color:var(--indigo);font-weight:700;cursor:pointer;padding:0;" onclick="state.showHint=!state.showHint;render()">${state.showHint ? "Hide hint" : "Show password hint"}</button>
+                  ${state.showHint ? `<span style="color:var(--indigo);font-weight:600;">${esc(matched.hint)}</span>` : ""}
+                </div>` : ""}
+              <button class="btn btn-primary" onclick="submitUnlock()">🔒 Unlock Free Piggy Bank</button>
+              ${canBio ? `
+                <div class="divider">or</div>
+                <button class="btn btn-bio" onclick="unlockWithBiometric('${esc(matched.id)}')">👆 Unlock with Fingerprint / Face</button>` : ""}
+            </div>
+            <button style="margin-top:14px;border:none;background:none;color:#fff;font-weight:700;font-size:14px;cursor:pointer;" onclick="state.creatingNew=true;state.setupError='';state.setupBiometricCredId=null;render()">+ Create New Username &amp; Account</button>
+          </div>
+        </div>`;
+    }
+
+    function renderMainShell(acc) {
+      const cards = db.cards.filter(c => c.accountId === acc.id);
+      const pins = db.pins.filter(p => p.accountId === acc.id);
+      const txs = db.txs.filter(t => t.accountId === acc.id).sort((a,b) => b.createdAt - a.createdAt);
+      const body = state.tab === "account" ? renderAccountTab(acc, cards, pins, txs)
+        : state.tab === "cards" ? renderCardsTab(acc, cards)
+        : state.tab === "pins" ? renderPinsTab(acc, cards, pins)
+        : renderPrivacyTab(acc);
+      const titles = { account: "Free Piggy Bank Account", cards: "My Cards", pins: "PIN Codes", privacy: "Privacy & Lock" };
+      return `
+        <div class="app-shell">
+          <div class="topbar">
+            <div class="topbar-title">🛡️ ${titles[state.tab]}</div>
+            <div style="display:flex;gap:8px;">
+              <button class="icon-btn" title="Mask all" onclick="hideAllSensitive()">🙈</button>
+              <button class="icon-btn" title="Lock Free Piggy Bank" onclick="lockApp(false)">🔒</button>
+            </div>
+          </div>
+          <div class="content">${body}</div>
+          <div class="bottom-nav">
+            <button class="nav-btn ${state.tab==="account"?"active":""}" onclick="switchTab('account')"><span>👛</span>Account</button>
+            <button class="nav-btn ${state.tab==="cards"?"active":""}" onclick="switchTab('cards')"><span>💳</span>Cards</button>
+            <button class="nav-btn ${state.tab==="pins"?"active":""}" onclick="switchTab('pins')"><span>🔢</span>PINs</button>
+            <button class="nav-btn ${state.tab==="privacy"?"active":""}" onclick="switchTab('privacy')"><span>🛡️</span>Privacy</button>
+          </div>
+        </div>`;
+    }
+
+    function renderAccountTab(acc, cards, pins, txs) {
+      const balText = state.balanceMasked ? `${acc.currency} ••••••` : fmtMoney(acc.balancePaise, acc.currency);
+      return `
+        <div class="hero-wallet">
+          <div class="hero-row">
+            <div><div style="font-size:13px;opacity:0.8;font-weight:600;">Our Account Balance</div><div class="handle">vp-${esc(acc.username.toLowerCase())}</div></div>
+            <button class="btn-pill" onclick="toggleBalance()">${state.balanceMasked ? "👁 Show" : "🙈 Hide"}</button>
+          </div>
+          <div class="balance-val">${esc(balText)}</div>
+          <div class="pill-row">
+            <button class="stat-pill" onclick="switchTab('cards')">💳 ${cards.length} Cards</button>
+            <button class="stat-pill" onclick="switchTab('pins')">🔢 ${pins.length} PINs</button>
+            <button class="stat-pill" onclick="toggleBalance()">🛡️ ${state.balanceMasked ? "Masked" : "Visible"}</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div style="font-weight:800;font-size:16px;">Quick Wallet &amp; Vault Actions</div>
+          <div class="quick-grid">
+            <button class="quick-tile" onclick="openAddMoneyModal()"><div class="quick-ico">➕</div>Add Money</button>
+            <button class="quick-tile" onclick="openSendMoneyModal()"><div class="quick-ico">↗️</div>Pay / Send</button>
+            <button class="quick-tile" onclick="openCardModal()"><div class="quick-ico">💳</div>Add Card</button>
+            <button class="quick-tile" onclick="openPinModal()"><div class="quick-ico">🔐</div>Add PIN</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div style="font-weight:800;font-size:16px;">Your Saved Cards (${cards.length})</div>
+            <button class="btn btn-outline btn-sm" onclick="switchTab('cards')">Show All</button>
+          </div>
+          ${cards.length === 0 ? `<div style="color:var(--muted);font-size:14px;">No cards saved yet. Tap Add Card above.</div>`
+            : cards.slice(0,2).map(c => renderCardVisual(c, state.revealedCards.has(c.id), true)).join("<div style='height:10px;'></div>")}
+        </div>
+        <div class="panel" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="switchTab('pins')">
+          <div><div style="font-weight:800;font-size:15px;">Saved PIN Codes (${pins.length})</div><div style="font-size:13px;color:var(--muted);">UPI, ATM &amp; locker PINs masked until verified</div></div>
+          <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();switchTab('pins')">Show PINs</button>
+        </div>
+        <div class="panel">
+          <div style="font-weight:800;font-size:16px;margin-bottom:6px;">Recent Account Money Activity</div>
+          ${txs.length === 0 ? `<div style="color:var(--muted);font-size:14px;">No transactions yet.</div>`
+            : txs.slice(0,10).map(t => {
+                const isCredit = t.type === "CREDIT";
+                const amt = state.balanceMasked ? `${isCredit?"+":"-"}${acc.currency}•••` : `${isCredit?"+":"-"}${fmtMoney(t.amountPaise, acc.currency)}`;
+                return `<div class="tx-row"><div><div style="font-weight:700;font-size:14px;">${esc(t.title)}</div><div style="font-size:12px;color:var(--muted);">${esc(t.method)}${t.note ? " • " + esc(t.note) : ""} • ${new Date(t.createdAt).toLocaleDateString()}</div></div><div class="mono" style="font-weight:800;color:${isCredit?"var(--mint)":"var(--coral)"};">${esc(amt)}</div></div>`;
+              }).join("")}
+        </div>`;
+    }
+
+    function renderCardVisual(c, revealed, compact) {
+      const grad = CARD_THEMES[c.theme] || CARD_THEMES.VIOLET;
+      const numDisplay = revealed ? c.number.replace(/(.{4})/g, "$1  ").trim() : `••••  ••••  ••••  ${c.number.slice(-4).padStart(4,"•")}`;
+      return `
+        <div class="pay-card" style="background:${grad};" ${compact ? `onclick="switchTab('cards')"` : ""}>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div><div style="font-weight:800;font-size:16px;">${esc(c.nickname)}</div><div style="font-size:12px;opacity:0.8;">${esc(c.bank)} • ${esc(c.type)}</div></div>
+            <div style="background:rgba(255,255,255,0.2);padding:4px 10px;border-radius:8px;font-size:11px;font-weight:800;">${esc(c.network)}</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div class="emv-chip"></div>
+            <div class="mono" style="font-size:12px;background:rgba(0,0,0,0.24);padding:4px 10px;border-radius:999px;">🔒 ${c.pin ? (revealed ? "PIN: " + esc(c.pin) : "PIN: ••••") : "No PIN"}</div>
+          </div>
+          <div class="mono" style="font-size:18px;font-weight:700;letter-spacing:1px;">${esc(numDisplay)}</div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;">
+            <div><div style="opacity:0.65;font-size:10px;">CARD HOLDER</div><b>${esc(c.holder.toUpperCase())}</b></div>
+            <div><div style="opacity:0.65;font-size:10px;">EXPIRES</div><b class="mono">${esc(revealed ? c.expiry : "••/••")}</b></div>
+            <div><div style="opacity:0.65;font-size:10px;">CVV</div><b class="mono">${esc(revealed ? c.cvv : "•••")}</b></div>
+          </div>
+          ${compact ? "" : `
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+              <button class="btn-pill" onclick="toggleRevealCard('${c.id}')">${revealed ? "🙈 Hide" : "👁 Show Card & PIN"}</button>
+              ${revealed ? `<button class="btn-pill" onclick="copyText('${esc(c.number)}','Card number copied')">📋 Copy</button>` : ""}
+              <button class="btn-pill" onclick="openCardModal('${c.id}')">✏️ Edit</button>
+              <button class="btn-pill" onclick="confirmDeleteCard('${c.id}')">🗑 Delete</button>
+            </div>`}
+        </div>`;
+    }
+
+    function renderCardsTab(acc, cards) {
+      return `
+        <div class="panel" style="background:var(--surface-2);">
+          <div style="font-weight:800;font-size:16px;color:var(--indigo);">Encrypted Cards Vault</div>
+          <div style="font-size:13px;color:var(--muted);margin:4px 0 12px;">Card numbers, CVVs &amp; Card PINs stay hidden until verified with your password or biometrics.</div>
+          <button class="btn btn-primary" onclick="openCardModal()">+ Add New Card</button>
+        </div>
+        ${cards.length === 0 ? `<div class="panel" style="text-align:center;color:var(--muted);">No cards saved yet.</div>`
+          : cards.map(c => renderCardVisual(c, state.revealedCards.has(c.id), false)).join("")}`;
+    }
+
+    function renderPinsTab(acc, cards, pins) {
+      const cats = ["ALL", "UPI", "ATM", "Banking", "Locker"];
+      const shown = state.pinCategoryFilter === "ALL" ? pins : pins.filter(p => p.category === state.pinCategoryFilter);
+      const cardsWithPins = cards.filter(c => c.pin);
+      return `
+        <div class="panel" style="background:var(--surface-2);">
+          <div style="font-weight:800;font-size:16px;color:var(--indigo);">Protected PIN Codes Vault</div>
+          <div style="font-size:13px;color:var(--muted);margin:4px 0 12px;">Store UPI, ATM, Banking, or Locker PINs safely behind your password or biometrics.</div>
+          <button class="btn btn-primary" onclick="openPinModal()">+ Add PIN Code</button>
+        </div>
+        <div class="chip-row">${cats.map(cat => `<button class="chip ${state.pinCategoryFilter===cat?"active":""}" onclick="state.pinCategoryFilter='${cat}';render()">${cat}</button>`).join("")}</div>
+        ${shown.length === 0 ? `<div class="panel" style="text-align:center;color:var(--muted);">No PIN codes saved in this view.</div>`
+          : shown.map(p => {
+              const rev = state.revealedPins.has(p.id);
+              return `
+                <div class="panel">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <div><div style="font-weight:800;">${esc(p.title)}</div><div style="font-size:12px;color:var(--muted);">${esc(p.label)}</div></div>
+                    <span class="chip active" style="cursor:default;">${esc(p.category)}</span>
+                  </div>
+                  <div class="pin-box">
+                    <span class="mono" style="font-size:22px;font-weight:800;letter-spacing:4px;">${esc(rev ? p.code : "•".repeat(Math.max(4, p.code.length)))}</span>
+                    <div style="display:flex;gap:6px;">
+                      ${rev ? `<button class="btn btn-outline btn-sm" onclick="copyText('${esc(p.code)}','PIN copied')">Copy</button>` : ""}
+                      <button class="btn btn-outline btn-sm" onclick="toggleRevealPin('${p.id}')">${rev ? "Hide" : "Show PIN"}</button>
+                    </div>
+                  </div>
+                  ${p.notes ? `<div style="font-size:13px;color:var(--muted);margin-bottom:8px;">${esc(p.notes)}</div>` : ""}
+                  <div style="display:flex;gap:8px;justify-content:flex-end;">
+                    <button class="btn btn-outline btn-sm" onclick="openPinModal('${p.id}')">Edit</button>
+                    <button class="btn btn-danger btn-sm" onclick="confirmDeletePin('${p.id}')">Delete</button>
+                  </div>
+                </div>`;
+            }).join("")}
+        ${cardsWithPins.length > 0 ? `
+          <div style="font-weight:800;font-size:16px;margin-top:4px;">Card-Linked PINs (${cardsWithPins.length})</div>
+          ${cardsWithPins.map(c => {
+            const rev = state.revealedCards.has(c.id);
+            return `<div class="panel" style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:800;">💳 ${esc(c.nickname)} (••${esc(c.number.slice(-4))})</div><div class="mono" style="font-size:13px;color:var(--muted);">PIN: ${esc(rev ? c.pin : "••••")}</div></div><button class="btn btn-outline btn-sm" onclick="toggleRevealCard('${c.id}')">${rev ? "Hide" : "Show PIN"}</button></div>`;
+          }).join("")}` : ""}`;
+    }
+
+    function renderPrivacyTab(acc) {
+      const bioSubtitle = state.biometricStatus === "available"
+        ? "Unlock Free Piggy Bank and reveal masked money, cards, or PINs with fingerprint or face unlock."
+        : state.biometricStatus === "insecure"
+          ? "Browser biometrics require opening over HTTPS or localhost (password lock remains active)."
+          : "Biometric hardware is not available or not enrolled in this browser.";
+      const bioChecked = Boolean(acc.biometricEnabled && acc.biometricCredentialId && state.biometricStatus === "available");
+      return `
+        <div class="panel" style="background:var(--mint-soft);color:var(--mint-dark);">
+          <div style="font-weight:800;font-size:16px;">🛡️ Free Piggy Bank Privacy Shield Active</div>
+          <div style="font-size:13px;margin-top:4px;">@${esc(acc.username)} • vp-${esc(acc.username.toLowerCase())}</div>
+        </div>
+        <div class="panel">
+          <div style="font-weight:800;font-size:16px;margin-bottom:6px;">Privacy &amp; App Lock Controls</div>
+          <div class="switch-row">
+            <div>
+              <div style="font-weight:700;font-size:14px;">👆 Fingerprint / Face Unlock</div>
+              <div style="font-size:12px;color:var(--muted);">${esc(bioSubtitle)}</div>
+            </div>
+            <input type="checkbox" style="width:22px;height:22px;" ${bioChecked?"checked":""} ${state.biometricStatus !== "available" && !acc.biometricEnabled ? "disabled" : ""} onchange="toggleAccountBiometric(this.checked)" />
+          </div>
+          <div class="switch-row">
+            <div><div style="font-weight:700;font-size:14px;">Mask Balance, Cards &amp; PINs by Default</div><div style="font-size:12px;color:var(--muted);">Requires password or biometrics to reveal details</div></div>
+            <input type="checkbox" style="width:22px;height:22px;" ${acc.privacyDefault?"checked":""} onchange="togglePrivacySetting('privacyDefault', this.checked)" />
+          </div>
+          <div class="switch-row">
+            <div><div style="font-weight:700;font-size:14px;">Always Ask Password on Return</div><div style="font-size:12px;color:var(--muted);">Auto-locks when you switch tabs or minimize</div></div>
+            <input type="checkbox" style="width:22px;height:22px;" ${acc.autoLock?"checked":""} onchange="togglePrivacySetting('autoLock', this.checked)" />
+          </div>
+        </div>
+        <div class="panel" style="display:flex;flex-direction:column;gap:10px;">
+          <button class="btn btn-outline" onclick="hideAllSensitive()">🙈 Mask All Visible Details Now</button>
+          <button class="btn btn-outline" onclick="openChangePasswordModal()">🔑 Change Unlock Password</button>
+          <button class="btn btn-primary" onclick="lockApp(false)">🔒 Lock Free Piggy Bank Now</button>
+          <button class="btn btn-outline" onclick="lockApp(false);state.creatingNew=true;state.setupBiometricCredId=null;render()">+ Create Another Local Account</button>
+        </div>`;
+    }
+
+    async function toggleSetupBiometric(enable) {
+      if (!enable) { state.setupBiometricCredId = null; render(); return; }
+      const u = (document.getElementById("su-user")?.value || "Free Piggy Bank").trim();
+      const n = (document.getElementById("su-name")?.value || u).trim();
+      try {
+        state.setupBiometricCredId = await enrollBiometricCredential(u, n);
+        showToast("Fingerprint / Face verified!");
+      } catch (e) {
+        state.setupBiometricCredId = null;
+        showToast(e.message || "Biometric setup cancelled");
+      }
+      render();
+    }
+
+    async function toggleAccountBiometric(enable) {
+      const acc = getActiveAccount();
+      if (!acc) return;
+      if (!enable) {
+        acc.biometricEnabled = false;
+        acc.biometricCredentialId = null;
+        saveDB(db); render(); showToast("Biometric unlock disabled");
+        return;
+      }
+      try {
+        const credId = await enrollBiometricCredential(acc.username, acc.displayName);
+        acc.biometricEnabled = true;
+        acc.biometricCredentialId = credId;
+        saveDB(db); showToast("Fingerprint / Face Unlock enabled!");
+      } catch (e) {
+        showToast(e.message || "Biometric verification cancelled");
+      }
+      render();
+    }
+
+    async function unlockWithBiometric(accountId) {
+      const acc = db.accounts.find(a => a.id === accountId);
+      if (!acc || !acc.biometricEnabled || !acc.biometricCredentialId) {
+        state.lockError = "Biometric unlock is not enabled for this account."; render(); return;
+      }
+      try {
+        await verifyBiometricCredential(acc.biometricCredentialId);
+        state.activeAccountId = acc.id;
+        state.unlocked = true;
+        state.balanceMasked = acc.privacyDefault;
+        state.lockError = "";
+        state.failedAttempts = 0;
+        render();
+      } catch (e) {
+        state.lockError = "Biometric unlock cancelled or failed. Please enter password.";
+        render();
+      }
+    }
+
+    function submitSetup() {
+      const username = document.getElementById("su-user").value.trim();
+      const displayName = document.getElementById("su-name").value.trim() || username;
+      const balRaw = document.getElementById("su-bal").value.trim();
+      const balVal = balRaw === "" ? 0 : parseFloat(balRaw);
+      const pass = document.getElementById("su-pass").value;
+      const pass2 = document.getElementById("su-pass2").value;
+      const hint = document.getElementById("su-hint").value.trim();
+
+      if (username.length < 3) { state.setupError = "Username must be at least 3 characters."; render(); return; }
+      if (db.accounts.some(a => a.username.toLowerCase() === username.toLowerCase())) { state.setupError = "Username already exists."; render(); return; }
+      if (isNaN(balVal) || balVal < 0) { state.setupError = "Enter a valid non-negative balance."; render(); return; }
+      if (pass.length < 4) { state.setupError = "Password must be at least 4 characters."; render(); return; }
+      if (pass !== pass2) { state.setupError = "Passwords do not match."; render(); return; }
+
+      const salt = randomSalt();
+      const id = "acc_" + Date.now();
+      const paise = Math.round(balVal * 100);
+      db.accounts.push({
+        id, username, displayName, currency: state.selectedCurrency,
+        balancePaise: paise, salt, passwordHash: sha256Hex(salt + ":" + pass),
+        hint, privacyDefault: true, autoLock: true,
+        biometricEnabled: Boolean(state.setupBiometricCredId),
+        biometricCredentialId: state.setupBiometricCredId
+      });
+      if (paise > 0) db.txs.push({ id: "tx_" + Date.now(), accountId: id, type: "CREDIT", title: "Opening Balance", method: "Wallet", note: "", amountPaise: paise, createdAt: Date.now() });
+      saveDB(db);
+      state.activeAccountId = id; state.unlocked = true; state.creatingNew = false;
+      state.balanceMasked = true; state.setupError = ""; state.setupBiometricCredId = null;
+      window._lockUserInput = username;
+      render(); showToast("Account created!");
+    }
+
+    function cancelSetup() { state.creatingNew = false; state.setupError = ""; state.setupBiometricCredId = null; render(); }
+    function setCurrency(c) { state.selectedCurrency = c; render(); }
+    function pickLockUser(u) { window._lockUserInput = u; state.lockError = ""; state.failedAttempts = 0; render(); }
+    function switchTab(t) { state.tab = t; render(); }
+
+    function submitUnlock() {
+      const u = document.getElementById("lk-user").value.trim();
+      const p = document.getElementById("lk-pass").value;
+      const acc = db.accounts.find(a => a.username.toLowerCase() === u.toLowerCase());
+      if (!acc || sha256Hex(acc.salt + ":" + p) !== acc.passwordHash) {
+        state.failedAttempts += 1; state.lockError = "Incorrect username or password."; render(); return;
+      }
+      state.activeAccountId = acc.id; state.unlocked = true; state.balanceMasked = acc.privacyDefault;
+      state.lockError = ""; state.failedAttempts = 0; render();
+    }
+
+    function verifyPasswordModal(subtitle, onVerified) {
+      const acc = getActiveAccount();
+      const canBio = Boolean(acc.biometricEnabled && acc.biometricCredentialId && state.biometricStatus === "available");
+      openModal(`
+        <h3 style="margin:0 0 6px;">Please enter password</h3>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--muted);">${esc(subtitle)}</p>
+        <div id="pv-err"></div>
+        <div class="field">
+          <div class="pass-wrap"><input id="pv-input" type="password" placeholder="Enter Free Piggy Bank password" onkeydown="if(event.key==='Enter')document.getElementById('pv-ok').click()" /><button type="button" class="pass-eye" onclick="toggleEye('pv-input')">👁</button></div>
+        </div>
+        ${acc.hint ? `<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Hint: ${esc(acc.hint)}</div>` : ""}
+        ${canBio ? `<button id="pv-bio" class="btn btn-bio" style="margin-bottom:10px;">👆 Use Fingerprint / Face</button>` : ""}
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+          <button id="pv-ok" class="btn btn-primary">Verify &amp; Reveal</button>
+        </div>
+      `);
+      if (canBio) {
+        document.getElementById("pv-bio").onclick = async () => {
+          try {
+            await verifyBiometricCredential(acc.biometricCredentialId);
+            closeModal(); onVerified();
+          } catch (_) {
+            document.getElementById("pv-err").innerHTML = `<div class="err">Biometric check cancelled. Enter password instead.</div>`;
+          }
+        };
+      }
+      document.getElementById("pv-ok").onclick = () => {
+        const entered = document.getElementById("pv-input").value;
+        if (sha256Hex(acc.salt + ":" + entered) !== acc.passwordHash) {
+          document.getElementById("pv-err").innerHTML = `<div class="err">Incorrect password. Please try again.</div>`; return;
+        }
+        closeModal(); onVerified();
+      };
+    }
+
+    function toggleBalance() {
+      const acc = getActiveAccount();
+      if (!state.balanceMasked) { state.balanceMasked = true; render(); return; }
+      if (!acc.privacyDefault) { state.balanceMasked = false; render(); return; }
+      verifyPasswordModal("Verify password or biometrics to show your account balance.", () => { state.balanceMasked = false; render(); });
+    }
+    function toggleRevealCard(id) {
+      if (state.revealedCards.has(id)) { state.revealedCards.delete(id); render(); return; }
+      verifyPasswordModal("Verify password or biometrics to reveal card number, CVV & Card PIN.", () => { state.revealedCards.add(id); render(); });
+    }
+    function toggleRevealPin(id) {
+      if (state.revealedPins.has(id)) { state.revealedPins.delete(id); render(); return; }
+      verifyPasswordModal("Verify password or biometrics to reveal this PIN code.", () => { state.revealedPins.add(id); render(); });
+    }
+    function hideAllSensitive() { state.balanceMasked = true; state.revealedCards.clear(); state.revealedPins.clear(); render(); showToast("All sensitive details masked"); }
+    function togglePrivacySetting(key, val) { const acc = getActiveAccount(); acc[key] = val; if (key === "privacyDefault" && !val) state.balanceMasked = false; saveDB(db); render(); showToast("Privacy settings updated"); }
+
+    function openAddMoneyModal() {
+      const acc = getActiveAccount();
+      openModal(`
+        <h3 style="margin:0 0 12px;">Add Money to Account</h3>
+        <div id="am-err"></div>
+        <div class="chip-row">${[500,1000,2500,5000].map(v => `<button type="button" class="chip" onclick="document.getElementById('am-amt').value='${v}'">+${esc(acc.currency)}${v}</button>`).join("")}</div>
+        <div class="field"><label>Amount (${esc(acc.currency)})</label><input id="am-amt" type="number" min="0" step="0.01" placeholder="500" /></div>
+        <div class="field"><label>Source / Bank</label><input id="am-src" value="Bank Top-Up" /></div>
+        <div class="field"><label>Note (Optional)</label><input id="am-note" placeholder="Optional note" /></div>
+        <div style="display:flex;gap:8px;"><button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="confirmAddMoney()">Add Money</button></div>
+      `);
+    }
+    function confirmAddMoney() {
+      const acc = getActiveAccount();
+      const val = parseFloat(document.getElementById("am-amt").value);
+      const src = document.getElementById("am-src").value.trim() || "Wallet Top-Up";
+      const note = document.getElementById("am-note").value.trim();
+      if (isNaN(val) || val <= 0) { document.getElementById("am-err").innerHTML = `<div class="err">Enter an amount greater than 0.</div>`; return; }
+      const paise = Math.round(val * 100);
+      acc.balancePaise += paise;
+      db.txs.push({ id: "tx_" + Date.now(), accountId: acc.id, type: "CREDIT", title: src, method: "Bank / Wallet", note, amountPaise: paise, createdAt: Date.now() });
+      saveDB(db); closeModal(); render(); showToast("Money added to account!");
+    }
+
+    function openSendMoneyModal() {
+      const acc = getActiveAccount();
+      const cards = db.cards.filter(c => c.accountId === acc.id);
+      const methods = ["Free Piggy Bank Wallet", ...cards.map(c => `${c.nickname} (••${c.number.slice(-4)})`)];
+      openModal(`
+        <h3 style="margin:0 0 12px;">Pay / Send Money</h3>
+        <div id="sm-err"></div>
+        <div class="field"><label>Recipient Name</label><input id="sm-to" placeholder="e.g. Store / Friend" /></div>
+        <div class="field"><label>Amount (${esc(acc.currency)})</label><input id="sm-amt" type="number" min="0" step="0.01" placeholder="100" /></div>
+        <div class="field"><label>Payment Method</label><select id="sm-method">${methods.map(m => `<option>${esc(m)}</option>`).join("")}</select></div>
+        <div class="field"><label>Note (Optional)</label><input id="sm-note" placeholder="Optional note" /></div>
+        <div style="display:flex;gap:8px;"><button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="confirmSendMoney()">Pay Now</button></div>
+      `);
+    }
+    function confirmSendMoney() {
+      const acc = getActiveAccount();
+      const to = document.getElementById("sm-to").value.trim();
+      const val = parseFloat(document.getElementById("sm-amt").value);
+      const method = document.getElementById("sm-method").value;
+      const note = document.getElementById("sm-note").value.trim();
+      const paise = Math.round((val || 0) * 100);
+      if (!to) { document.getElementById("sm-err").innerHTML = `<div class="err">Enter recipient name.</div>`; return; }
+      if (isNaN(val) || paise <= 0) { document.getElementById("sm-err").innerHTML = `<div class="err">Enter valid amount.</div>`; return; }
+      if (paise > acc.balancePaise) { document.getElementById("sm-err").innerHTML = `<div class="err">Insufficient account balance.</div>`; return; }
+      acc.balancePaise -= paise;
+      db.txs.push({ id: "tx_" + Date.now(), accountId: acc.id, type: "DEBIT", title: to, method, note, amountPaise: paise, createdAt: Date.now() });
+      saveDB(db); closeModal(); render(); showToast("Payment recorded!");
+    }
+
+    function openCardModal(editId = null) {
+      const acc = getActiveAccount();
+      const c = editId ? db.cards.find(x => x.id === editId) : null;
+      openModal(`
+        <h3 style="margin:0 0 12px;">${c ? "Edit Card" : "Add Payment Card"}</h3>
+        <div id="cm-err"></div>
+        <div class="field"><label>Card Nickname</label><input id="cm-nick" value="${esc(c?.nickname||"")}" placeholder="e.g. HDFC Millennia" /></div>
+        <div class="field"><label>Bank Name</label><input id="cm-bank" value="${esc(c?.bank||"")}" placeholder="e.g. HDFC Bank" /></div>
+        <div class="field"><label>Cardholder Name</label><input id="cm-holder" value="${esc(c?.holder||acc.displayName)}" /></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field"><label>Type</label><select id="cm-type">${["Debit","Credit"].map(v=>`<option ${c?.type===v?"selected":""}>${v}</option>`).join("")}</select></div>
+          <div class="field"><label>Network</label><select id="cm-net">${["VISA","Mastercard","RuPay","Amex"].map(v=>`<option ${c?.network===v?"selected":""}>${v}</option>`).join("")}</select></div>
+        </div>
+        <div class="field"><label>Card Number (12-19 digits)</label><input id="cm-num" inputmode="numeric" value="${esc(c?.number||"")}" /></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field"><label>Expiry (MM/YY)</label><input id="cm-exp" value="${esc(c?.expiry||"")}" placeholder="08/29" /></div>
+          <div class="field"><label>CVV</label><input id="cm-cvv" type="password" inputmode="numeric" value="${esc(c?.cvv||"")}" /></div>
+        </div>
+        <div class="field"><label>Card ATM / PIN Code (Optional, 4-8 digits)</label><input id="cm-pin" type="password" inputmode="numeric" value="${esc(c?.pin||"")}" /></div>
+        <div class="field"><label>Card Color</label><select id="cm-theme">${Object.keys(CARD_THEMES).map(t=>`<option ${c?.theme===t?"selected":""}>${t}</option>`).join("")}</select></div>
+        <div style="display:flex;gap:8px;"><button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveCard('${editId||""}')">Save Card</button></div>
+      `);
+    }
+    function saveCard(editId) {
+      const acc = getActiveAccount();
+      const nickname = document.getElementById("cm-nick").value.trim();
+      const bank = document.getElementById("cm-bank").value.trim();
+      const holder = document.getElementById("cm-holder").value.trim();
+      const type = document.getElementById("cm-type").value;
+      const network = document.getElementById("cm-net").value;
+      const number = document.getElementById("cm-num").value.replace(/\D/g, "").slice(0, 19);
+      const expiry = document.getElementById("cm-exp").value.trim();
+      const cvv = document.getElementById("cm-cvv").value.replace(/\D/g, "").slice(0, 4);
+      const pin = document.getElementById("cm-pin").value.replace(/\D/g, "").slice(0, 8);
+      const theme = document.getElementById("cm-theme").value;
+      if (!nickname || !bank || !holder || number.length < 12 || expiry.length < 4 || cvv.length < 3 || (pin && pin.length < 4)) {
+        document.getElementById("cm-err").innerHTML = `<div class="err">Fill all card fields validly (12-19 digit number, MM/YY, 3-4 digit CVV).</div>`; return;
+      }
+      if (editId) {
+        const idx = db.cards.findIndex(x => x.id === editId);
+        if (idx >= 0) db.cards[idx] = { ...db.cards[idx], nickname, bank, holder, type, network, number, expiry, cvv, pin, theme };
+      } else {
+        db.cards.push({ id: "card_" + Date.now(), accountId: acc.id, nickname, bank, holder, type, network, number, expiry, cvv, pin, theme });
+      }
+      saveDB(db); closeModal(); render(); showToast("Card saved!");
+    }
+    function confirmDeleteCard(id) {
+      const c = db.cards.find(x => x.id === id); if (!c) return;
+      openModal(`<h3 style="margin:0 0 8px;">Remove Card?</h3><p style="margin:0 0 14px;font-size:14px;color:var(--muted);">Remove ${esc(c.nickname)} (••${esc(c.number.slice(-4))})?</p><div style="display:flex;gap:8px;"><button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-danger" onclick="db.cards=db.cards.filter(x=>x.id!=='${id}');state.revealedCards.delete('${id}');saveDB(db);closeModal();render();showToast('Card removed')">Remove</button></div>`);
+    }
+
+    function openPinModal(editId = null) {
+      const p = editId ? db.pins.find(x => x.id === editId) : null;
+      openModal(`
+        <h3 style="margin:0 0 12px;">${p ? "Edit PIN Code" : "Add PIN Code"}</h3>
+        <div id="pm-err"></div>
+        <div class="field"><label>PIN Title</label><input id="pm-title" value="${esc(p?.title||"")}" placeholder="e.g. Primary UPI PIN" /></div>
+        <div class="field"><label>Category</label><select id="pm-cat">${["UPI","ATM","Banking","Locker"].map(v=>`<option ${p?.category===v?"selected":""}>${v}</option>`).join("")}</select></div>
+        <div class="field"><label>Bank / App Label</label><input id="pm-label" value="${esc(p?.label||"")}" placeholder="e.g. SBI / PhonePe" /></div>
+        <div class="field"><label>PIN Code (4-12 digits)</label><input id="pm-code" type="password" inputmode="numeric" value="${esc(p?.code||"")}" /></div>
+        <div class="field"><label>Notes (Optional)</label><input id="pm-notes" value="${esc(p?.notes||"")}" /></div>
+        <div style="display:flex;gap:8px;"><button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="savePin('${editId||""}')">Save PIN</button></div>
+      `);
+    }
+    function savePin(editId) {
+      const acc = getActiveAccount();
+      const title = document.getElementById("pm-title").value.trim();
+      const category = document.getElementById("pm-cat").value;
+      const label = document.getElementById("pm-label").value.trim();
+      const code = document.getElementById("pm-code").value.replace(/\D/g, "").slice(0, 12);
+      const notes = document.getElementById("pm-notes").value.trim();
+      if (!title || code.length < 4) { document.getElementById("pm-err").innerHTML = `<div class="err">Enter title and a 4-12 digit PIN.</div>`; return; }
+      if (editId) {
+        const idx = db.pins.findIndex(x => x.id === editId);
+        if (idx >= 0) db.pins[idx] = { ...db.pins[idx], title, category, label, code, notes };
+      } else {
+        db.pins.push({ id: "pin_" + Date.now(), accountId: acc.id, title, category, label, code, notes });
+      }
+      saveDB(db); closeModal(); render(); showToast("PIN saved!");
+    }
+    function confirmDeletePin(id) {
+      const p = db.pins.find(x => x.id === id); if (!p) return;
+      openModal(`<h3 style="margin:0 0 8px;">Delete PIN Code?</h3><p style="margin:0 0 14px;font-size:14px;color:var(--muted);">Delete "${esc(p.title)}"?</p><div style="display:flex;gap:8px;"><button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-danger" onclick="db.pins=db.pins.filter(x=>x.id!=='${id}');state.revealedPins.delete('${id}');saveDB(db);closeModal();render();showToast('PIN deleted')">Delete</button></div>`);
+    }
+
+    function openChangePasswordModal() {
+      openModal(`
+        <h3 style="margin:0 0 12px;">Change Unlock Password</h3>
+        <div id="cp-err"></div>
+        <div class="field"><label>Current Password</label><input id="cp-old" type="password" /></div>
+        <div class="field"><label>New Password (min 4 chars)</label><input id="cp-new" type="password" /></div>
+        <div class="field"><label>Confirm New Password</label><input id="cp-new2" type="password" /></div>
+        <div class="field"><label>New Hint (Optional)</label><input id="cp-hint" /></div>
+        <div style="display:flex;gap:8px;"><button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="confirmChangePassword()">Update Password</button></div>
+      `);
+    }
+    function confirmChangePassword() {
+      const acc = getActiveAccount();
+      const oldP = document.getElementById("cp-old").value;
+      const newP = document.getElementById("cp-new").value;
+      const newP2 = document.getElementById("cp-new2").value;
+      const hint = document.getElementById("cp-hint").value.trim();
+      if (sha256Hex(acc.salt + ":" + oldP) !== acc.passwordHash) { document.getElementById("cp-err").innerHTML = `<div class="err">Current password is incorrect.</div>`; return; }
+      if (newP.length < 4 || newP !== newP2) { document.getElementById("cp-err").innerHTML = `<div class="err">New passwords must match (min 4 chars).</div>`; return; }
+      acc.salt = randomSalt(); acc.passwordHash = sha256Hex(acc.salt + ":" + newP); acc.hint = hint;
+      saveDB(db); closeModal(); showToast("Vault password updated!");
+    }
+
+    function openModal(html) { document.getElementById("modal-root").innerHTML = `<div class="modal-backdrop"><div class="modal">${html}</div></div>`; }
+    function closeModal() { document.getElementById("modal-root").innerHTML = ""; }
+
+    detectBiometrics();
+    render();
+  </script>
+</body>
+</html>
